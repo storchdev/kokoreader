@@ -126,8 +126,8 @@ async function handleSynthesize({ text, voice, speed, device }) {
     const model = await ensureTTS(device);
     const audio = await model.generate(text, { voice, speed });
 
-    // audio is a RawAudio instance: { data: Float32Array, sampling_rate: 24000 }
-    playPCM(audio.data, audio.sampling_rate);
+    // audio is a RawAudio instance: { audio: Float32Array, sampling_rate: 24000 }
+    playPCM(audio.audio, audio.sampling_rate);
   } catch (err) {
     chrome.runtime.sendMessage({ type: "PLAYBACK_ERROR", error: err.message }).catch(() => {});
   }

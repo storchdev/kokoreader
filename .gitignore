@@ -7,3 +7,5 @@ build/package-lock.json
 
 # Generated bundle (rebuild with: cd build && npm run build)
 extension/kokoro-bundle.js
+extension/ort-wasm-simd-threaded.jsep.wasm
+extension/ort-wasm-simd-threaded.jsep.mjs
