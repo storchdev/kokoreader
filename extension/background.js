@@ -9,6 +9,39 @@
 // Track which tab is currently being spoken to so we can forward status back.
 let activeSynthesisTabId = null;
 
+// --- Context menu setup ---
+
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.contextMenus.create({
+    id:       "kokoreader-speak",
+    title:    "Speak selected text",
+    contexts: ["selection"],
+  });
+  chrome.contextMenus.create({
+    id:       "kokoreader-stop",
+    title:    "Stop speaking",
+    contexts: ["all"],
+  });
+});
+
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === "kokoreader-speak") {
+    const text = info.selectionText?.trim();
+    if (!text) return;
+    activeSynthesisTabId = tab?.id ?? null;
+    handleSynthesize({ text }).catch((err) => {
+      if (activeSynthesisTabId !== null) {
+        chrome.tabs.sendMessage(activeSynthesisTabId, {
+          type:  "PLAYBACK_ERROR",
+          error: err.message,
+        }).catch(() => {});
+      }
+    });
+  } else if (info.menuItemId === "kokoreader-stop") {
+    stopOffscreen();
+  }
+});
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === "SYNTHESIZE") {
     activeSynthesisTabId = sender.tab?.id ?? null;

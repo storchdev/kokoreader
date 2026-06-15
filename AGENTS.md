@@ -8,7 +8,7 @@ This document is the single source of truth for any agent working on this repo. 
 
 A browser extension + local Python backend that reads highlighted text aloud using [Kokoro TTS](https://github.com/hexgrad/kokoro) (Kokoro-82M, 82M param open-weight model). No cloud, no API key. CPU inference is fine and typical.
 
-**Flow:** User selects text → presses hotkey → extension sends text to background service worker → service worker fetches local backend → backend synthesizes WAV with kokoro → service worker returns base64 audio to content script → content script decodes and plays it.
+**Flow:** User selects text → presses hotkey or right-clicks and chooses "Speak selected text" → extension sends text to background service worker → service worker fetches local backend → backend synthesizes WAV with kokoro → service worker returns base64 audio to content script → content script decodes and plays it.
 
 ---
 
@@ -114,9 +114,11 @@ Targets: Chrome/Chromium (Manifest V3). Should also work in Edge and Brave.
 
 ### Architecture
 
-**`manifest.json`** — MV3. Permissions: `storage`, `activeTab`, `scripting`. Host permissions: `http://localhost/*` and `http://127.0.0.1/*` (required to fetch the backend from the service worker).
+**`manifest.json`** — MV3. Permissions: `storage`, `activeTab`, `scripting`, `offscreen`, `contextMenus`. Host permissions: `http://localhost/*` and `http://127.0.0.1/*` (required to fetch the backend from the service worker).
 
 **`background.js`** (service worker)
+- Registers context menu items on `onInstalled`: "Speak selected text" (shown when text is selected) and "Stop speaking" (shown always)
+- Handles `chrome.contextMenus.onClicked`: extracts `info.selectionText` and calls `handleSynthesize` directly (no content script involved for the context menu path)
 - Listens for `{type: "SYNTHESIZE", text}` messages from content scripts
 - Reads settings from `chrome.storage.sync`
 - GETs `/synthesize` on the backend
