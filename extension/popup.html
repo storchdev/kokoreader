@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KokoReader</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #1a1a2e;
+      color: #e0e0e0;
+      width: 280px;
+      padding: 16px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .logo {
+      font-size: 22px;
+    }
+    h1 {
+      font-size: 16px;
+      font-weight: 600;
+      color: #a78bfa;
+    }
+    .subtitle {
+      font-size: 11px;
+      color: #888;
+      margin-top: 1px;
+    }
+
+    .status-row {
+      background: #16213e;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .status-row span { color: #a78bfa; font-weight: 500; }
+
+    .hotkey-display {
+      background: #0f3460;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .hotkey-display kbd {
+      background: #1a1a2e;
+      border: 1px solid #4b5563;
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-size: 12px;
+      font-family: monospace;
+      color: #a78bfa;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 9px;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-stop {
+      background: #7f1d1d;
+      color: #fca5a5;
+      margin-bottom: 8px;
+    }
+    .btn-stop:hover { background: #991b1b; }
+    .btn-settings {
+      background: #1e3a5f;
+      color: #93c5fd;
+    }
+    .btn-settings:hover { background: #1e40af; }
+
+    #backend-status {
+      font-size: 11px;
+      text-align: center;
+      margin-top: 10px;
+      color: #6b7280;
+    }
+    #backend-status.ok   { color: #34d399; }
+    #backend-status.err  { color: #f87171; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <span class="logo">🔊</span>
+    <div>
+      <h1>KokoReader</h1>
+      <div class="subtitle">Local Kokoro TTS</div>
+    </div>
+  </div>
+
+  <div class="status-row">
+    Select text on any page, then press <span id="hotkey-label">Alt+R</span> to read it aloud.
+  </div>
+
+  <div class="hotkey-display">
+    <span>Hotkey</span>
+    <kbd id="hotkey-kbd">Alt+R</kbd>
+  </div>
+
+  <button class="btn btn-stop" id="btn-stop">Stop Speaking</button>
+  <button class="btn btn-settings" id="btn-settings">Open Settings</button>
+
+  <div id="backend-status">Checking backend…</div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

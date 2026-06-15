@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KokoReader Settings</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0f0f1a;
+      --surface:   #1a1a2e;
+      --surface2:  #16213e;
+      --accent:    #a78bfa;
+      --accent2:   #7c3aed;
+      --text:      #e2e8f0;
+      --muted:     #94a3b8;
+      --border:    #334155;
+      --danger:    #ef4444;
+      --success:   #34d399;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 32px 16px;
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+    header .logo { font-size: 32px; }
+    header h1 { font-size: 24px; font-weight: 700; color: var(--accent); }
+    header p  { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    section {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+    }
+    section h2 {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .field {
+      margin-bottom: 18px;
+    }
+    .field:last-child { margin-bottom: 0; }
+
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+    .field-hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    input[type="text"],
+    input[type="url"],
+    input[type="number"],
+    select {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 14px;
+      padding: 8px 12px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .range-value {
+      width: 42px;
+      text-align: right;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+    }
+
+    /* Hotkey recorder */
+    #hotkey-input {
+      cursor: pointer;
+      user-select: none;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 14px;
+      font-family: monospace;
+      color: var(--accent);
+      transition: border-color 0.15s;
+      min-height: 38px;
+    }
+    #hotkey-input.recording {
+      border-color: var(--accent);
+      background: #1e1b4b;
+      animation: pulse 1s ease infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.6; }
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-primary {
+      background: var(--accent2);
+      color: #fff;
+      flex: 1;
+    }
+    .btn-primary:hover { background: #6d28d9; }
+    .btn-secondary {
+      background: var(--surface2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid var(--danger);
+    }
+    .btn-danger:hover { background: #450a0a; }
+
+    #save-status {
+      font-size: 13px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      display: none;
+      margin-top: 4px;
+    }
+    #save-status.ok  { background: #064e3b; color: var(--success); display: block; }
+    #save-status.err { background: #450a0a; color: var(--danger);  display: block; }
+
+    .backend-test {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+    .backend-test input { flex: 1; min-width: 200px; }
+    #test-result {
+      font-size: 12px;
+      margin-top: 6px;
+      padding: 6px 10px;
+      border-radius: 4px;
+      display: none;
+    }
+    #test-result.ok  { background: #064e3b; color: var(--success); display: block; }
+    #test-result.err { background: #450a0a; color: var(--danger);  display: block; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="logo">🔊</span>
+      <div>
+        <h1>KokoReader</h1>
+        <p>Local Kokoro TTS — Settings</p>
+      </div>
+    </header>
+
+    <!-- Hotkey -->
+    <section>
+      <h2>Hotkey</h2>
+      <div class="field">
+        <label for="hotkey-input">Keyboard Shortcut</label>
+        <div id="hotkey-input" tabindex="0" role="button" aria-label="Click and press keys to set hotkey">Alt+R</div>
+        <div class="field-hint">Click the box, then press your desired key combination (e.g. Alt+R, Ctrl+Shift+S).</div>
+      </div>
+    </section>
+
+    <!-- Backend -->
+    <section>
+      <h2>Backend</h2>
+      <div class="field">
+        <label for="backend-url">Backend URL</label>
+        <div class="backend-test">
+          <input type="url" id="backend-url" value="http://localhost:8000" placeholder="http://localhost:8000" />
+          <button class="btn btn-secondary" id="btn-test" style="white-space:nowrap">Test Connection</button>
+        </div>
+        <div id="test-result"></div>
+        <div class="field-hint">The URL where the KokoReader Python backend is running.</div>
+      </div>
+    </section>
+
+    <!-- Voice -->
+    <section>
+      <h2>Voice &amp; Language</h2>
+
+      <div class="field">
+        <label for="lang-code">Language</label>
+        <select id="lang-code">
+          <option value="a">🇺🇸 American English</option>
+          <option value="b">🇬🇧 British English</option>
+          <option value="e">🇪🇸 Spanish (es)</option>
+          <option value="f">🇫🇷 French (fr-fr)</option>
+          <option value="h">🇮🇳 Hindi (hi)</option>
+          <option value="i">🇮🇹 Italian (it)</option>
+          <option value="j">🇯🇵 Japanese (ja)</option>
+          <option value="p">🇧🇷 Brazilian Portuguese (pt-br)</option>
+          <option value="z">🇨🇳 Mandarin Chinese (zh)</option>
+        </select>
+        <div class="field-hint">Changing language will reload the available voices.</div>
+      </div>
+
+      <div class="field">
+        <label for="voice">Voice</label>
+        <select id="voice"></select>
+      </div>
+    </section>
+
+    <!-- Speech -->
+    <section>
+      <h2>Speech</h2>
+
+      <div class="field">
+        <label for="speed">Speed</label>
+        <div class="range-row">
+          <input type="range" id="speed" min="0.5" max="2.0" step="0.05" value="1.0" />
+          <span class="range-value" id="speed-val">1.00×</span>
+        </div>
+        <div class="field-hint">Controls how fast the text is read (0.5× = slow, 2.0× = fast).</div>
+      </div>
+    </section>
+
+    <!-- Save / Reset -->
+    <div class="actions">
+      <button class="btn btn-primary" id="btn-save">Save Settings</button>
+      <button class="btn btn-danger"  id="btn-reset">Reset to Defaults</button>
+    </div>
+    <div id="save-status"></div>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>
