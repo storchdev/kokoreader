@@ -17,7 +17,34 @@
  *   { type: "PLAYBACK_ERROR", error }
  */
 
-import { KokoroTTS } from "./kokoro-bundle.js";
+import { KokoroTTS, env } from "./kokoro-bundle.js";
+
+// ---------------------------------------------------------------------------
+// ONNX Runtime WASM path override
+//
+// By default @huggingface/transformers sets env.backends.onnx.wasm.wasmPaths
+// to a jsdelivr CDN URL, which is blocked by the extension's script-src CSP.
+// We override it here to point at the local extension copies of the ORT WASM
+// assets (copied by `npm run build` in the build/ directory).
+// ---------------------------------------------------------------------------
+
+env.wasmPaths = chrome.runtime.getURL("");
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+/**
+ * Send a message to the background service worker, ignoring errors that occur
+ * when the SW has gone idle and the extension context is no longer valid.
+ * chrome.runtime.sendMessage can either throw synchronously or return a
+ * rejected Promise depending on Chrome version; this handles both.
+ */
+function sendMessage(msg) {
+  try {
+    chrome.runtime.sendMessage(msg).catch(() => {});
+  } catch (_) { /* context invalidated */ }
+}
 
 // ---------------------------------------------------------------------------
 // State
@@ -49,7 +76,7 @@ async function ensureTTS(device) {
   tts = null;
   ttsDevice = device;
 
-  chrome.runtime.sendMessage({ type: "MODEL_LOADING", device }).catch(() => {});
+  sendMessage({ type: "MODEL_LOADING", device });
 
   ttsLoadPromise = KokoroTTS.from_pretrained(MODEL_ID, {
     dtype: device === "webgpu" ? "fp32" : "q8",
@@ -57,11 +84,11 @@ async function ensureTTS(device) {
   }).then((instance) => {
     tts = instance;
     ttsLoadPromise = null;
-    chrome.runtime.sendMessage({ type: "MODEL_READY", device }).catch(() => {});
+    sendMessage({ type: "MODEL_READY", device });
     return tts;
   }).catch((err) => {
     ttsLoadPromise = null;
-    chrome.runtime.sendMessage({ type: "MODEL_ERROR", error: err.message, device }).catch(() => {});
+    sendMessage({ type: "MODEL_ERROR", error: err.message, device });
     throw err;
   });
 
@@ -109,7 +136,7 @@ function playPCM(samples, sampleRate) {
     currentSource = null;
     currentContext = null;
     ctx.close().catch(() => {});
-    chrome.runtime.sendMessage({ type: "PLAYBACK_ENDED" }).catch(() => {});
+    sendMessage({ type: "PLAYBACK_ENDED" });
   };
 
   source.start();
@@ -129,7 +156,7 @@ async function handleSynthesize({ text, voice, speed, device }) {
     // audio is a RawAudio instance: { audio: Float32Array, sampling_rate: 24000 }
     playPCM(audio.audio, audio.sampling_rate);
   } catch (err) {
-    chrome.runtime.sendMessage({ type: "PLAYBACK_ERROR", error: err.message }).catch(() => {});
+    sendMessage({ type: "PLAYBACK_ERROR", error: err.message });
   }
 }
 
