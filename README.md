@@ -17,17 +17,35 @@ The extension captures selected text and POSTs it to the local backend, which sy
 
 ## Requirements
 
-- Python 3.10–3.12
-- [uv](https://docs.astral.sh/uv/) (`pip install uv` or `curl -LsSf https://astral.sh/uv/install.sh | sh`)
-- `espeak-ng` (used by Kokoro for phoneme fallback)
-  - **Linux:** `sudo apt install espeak-ng`
-  - **macOS:** `brew install espeak-ng`
-  - **Windows:** Download the `.msi` from [espeak-ng releases](https://github.com/espeak-ng/espeak-ng/releases)
 - Chrome, Edge, Brave, or any Chromium-based browser
+- For the backend, either:
+  - **Docker** (recommended) — no Python setup needed
+  - **Python 3.10–3.12** with [uv](https://docs.astral.sh/uv/) and `espeak-ng`
+
+`espeak-ng` is only needed for the non-Docker path:
+- **Linux:** `sudo apt install espeak-ng`
+- **macOS:** `brew install espeak-ng`
+- **Windows:** Download the `.msi` from [espeak-ng releases](https://github.com/espeak-ng/espeak-ng/releases)
 
 ---
 
 ## Backend Setup
+
+### Option A — Docker (recommended)
+
+Requires [Docker](https://docs.docker.com/get-docker/) with the Compose plugin.
+
+```bash
+docker compose up --build
+```
+
+The first build takes several minutes (compiles native dependencies and downloads torch CPU wheels). Subsequent starts reuse the layer cache. Model weights are stored in a named Docker volume (`hf-cache`) so they survive rebuilds.
+
+The server will be available at `http://localhost:8000`.
+
+### Option B — uv (local Python)
+
+Requires Python 3.10–3.12, [uv](https://docs.astral.sh/uv/), and `espeak-ng` installed (see Requirements above).
 
 ```bash
 cd backend
@@ -76,7 +94,7 @@ The first request for a given language will download the Kokoro model weights fr
 
 ## Usage
 
-1. Start the backend server
+1. Start the backend (via Docker or uv — see above)
 2. Select any text on a webpage
 3. Press `Alt+R` (default hotkey)
 4. The text is read aloud
