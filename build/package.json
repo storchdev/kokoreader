@@ -1,0 +1,18 @@
+{
+  "name": "kokoreader-build",
+  "version": "1.0.0",
+  "description": "Build tooling for KokoReader extension — bundles kokoro-js for in-browser TTS",
+  "private": true,
+  "scripts": {
+    "build": "esbuild offscreen-entry.js --bundle --format=esm --outfile=../extension/kokoro-bundle.js --platform=browser --conditions=browser && npm run copy-assets",
+    "watch": "esbuild offscreen-entry.js --bundle --format=esm --outfile=../extension/kokoro-bundle.js --platform=browser --conditions=browser --watch",
+    "copy-assets": "cp node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.wasm ../extension/ && cp node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.mjs ../extension/"
+  },
+  "keywords": [],
+  "license": "Apache-2.0",
+  "type": "commonjs",
+  "dependencies": {
+    "esbuild": "^0.28.1",
+    "kokoro-js": "^1.2.1"
+  }
+}

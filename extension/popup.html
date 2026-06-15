@@ -86,14 +86,15 @@
     }
     .btn-settings:hover { background: #1e40af; }
 
-    #backend-status {
+    #model-status {
       font-size: 11px;
       text-align: center;
       margin-top: 10px;
       color: #6b7280;
     }
-    #backend-status.ok   { color: #34d399; }
-    #backend-status.err  { color: #f87171; }
+    #model-status.loading { color: #fbbf24; }
+    #model-status.ready   { color: #34d399; }
+    #model-status.err     { color: #f87171; }
   </style>
 </head>
 <body>
@@ -101,7 +102,7 @@
     <span class="logo">🔊</span>
     <div>
       <h1>KokoReader</h1>
-      <div class="subtitle">Local Kokoro TTS</div>
+      <div class="subtitle">In-browser Kokoro TTS</div>
     </div>
   </div>
 
@@ -117,7 +118,7 @@
   <button class="btn btn-stop" id="btn-stop">Stop Speaking</button>
   <button class="btn btn-settings" id="btn-settings">Open Settings</button>
 
-  <div id="backend-status">Checking backend…</div>
+  <div id="model-status">Checking model status…</div>
 
   <script src="popup.js"></script>
 </body>

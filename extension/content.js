@@ -132,11 +132,7 @@
     "keydown",
     async (e) => {
       const settings = await chrome.storage.sync.get({
-        hotkey:   "Alt+R",
-        langCode: "a",
-        voice:    "af_heart",
-        speed:    1.0,
-        backendUrl: "http://localhost:8000",
+        hotkey: "Alt+R",
       });
 
       if (!matchesHotkey(e, settings.hotkey)) return;

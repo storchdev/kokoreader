@@ -1,11 +1,11 @@
 /**
- * KokoReader — Popup Script
+ * KokoReader — Popup Script (in-browser TTS edition)
  */
 
 (async function () {
   const settings = await chrome.storage.sync.get({
-    hotkey:     "Alt+R",
-    backendUrl: "http://localhost:4467",
+    hotkey: "Alt+R",
+    device: "webgpu",
   });
 
   document.getElementById("hotkey-label").textContent = settings.hotkey;
@@ -26,24 +26,43 @@
     window.close();
   });
 
-  // ---- Backend health check -----------------------------------------------
-  const statusEl = document.getElementById("backend-status");
+  // ---- Model status -------------------------------------------------------
+  // The offscreen document sends MODEL_LOADING / MODEL_READY / MODEL_ERROR
+  // messages back to the background, which re-broadcasts them. We listen here
+  // to show whether the model has been loaded in the current session.
+  const statusEl = document.getElementById("model-status");
+  const deviceLabel = settings.device === "webgpu" ? "WebGPU" : "WASM";
+
+  // Query whether the offscreen doc is already live (model loaded in session).
+  // We can't query the offscreen doc directly from the popup, so we just show
+  // a static status based on whether an offscreen document context exists.
   try {
-    const res = await fetch(`${settings.backendUrl}/health`, {
-      signal: AbortSignal.timeout(3000),
+    const contexts = await chrome.runtime.getContexts({
+      contextTypes: ["OFFSCREEN_DOCUMENT"],
     });
-    if (res.ok) {
-      const data = await res.json();
-      const loaded = data.loaded_pipelines ?? [];
-      statusEl.textContent = loaded.length
-        ? `Backend ready (pipelines: ${loaded.join(", ")})`
-        : "Backend ready";
-      statusEl.className = "ok";
+    if (contexts.length > 0) {
+      statusEl.textContent = `Model active (${deviceLabel})`;
+      statusEl.className = "ready";
     } else {
-      throw new Error(`HTTP ${res.status}`);
+      statusEl.textContent = `Model not loaded yet — will load on first use (${deviceLabel})`;
+      statusEl.className = "";
     }
-  } catch (err) {
-    statusEl.textContent = `Backend offline — ${err.message}`;
-    statusEl.className = "err";
+  } catch (_) {
+    statusEl.textContent = `${deviceLabel} — loads on first use`;
+    statusEl.className = "";
   }
+
+  // Listen for live model status updates
+  chrome.runtime.onMessage.addListener((msg) => {
+    if (msg.type === "MODEL_LOADING") {
+      statusEl.textContent = `Loading model (${msg.device ?? deviceLabel})…`;
+      statusEl.className = "loading";
+    } else if (msg.type === "MODEL_READY") {
+      statusEl.textContent = `Model ready (${msg.device ?? deviceLabel})`;
+      statusEl.className = "ready";
+    } else if (msg.type === "MODEL_ERROR") {
+      statusEl.textContent = `Model error: ${msg.error}`;
+      statusEl.className = "err";
+    }
+  });
 })();
