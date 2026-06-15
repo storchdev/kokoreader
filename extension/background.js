@@ -67,7 +67,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
 async function handleSynthesize(message) {
   const settings = await chrome.storage.sync.get({
-    backendUrl: "http://localhost:8000",
+    backendUrl: "http://localhost:4467",
     langCode:   "a",
     voice:      "af_heart",
     speed:      1.0,

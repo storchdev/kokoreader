@@ -36,7 +36,7 @@ COPY main.py ./
 
 # HuggingFace model cache — mount a volume here to persist downloaded weights
 ENV HF_HOME=/cache/huggingface \
-    PORT=8000
+    PORT=4467
 
 EXPOSE ${PORT}
 

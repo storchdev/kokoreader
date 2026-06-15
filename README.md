@@ -41,7 +41,13 @@ docker compose up --build
 
 The first build takes several minutes (compiles native dependencies and downloads torch CPU wheels). Subsequent starts reuse the layer cache. Model weights are stored in a named Docker volume (`hf-cache`) so they survive rebuilds.
 
-The server will be available at `http://localhost:8000`.
+The server will be available at `http://localhost:4467`.
+
+To use a different port, set the `PORT` environment variable:
+
+```bash
+PORT=9000 docker compose up --build
+```
 
 ### Option B — uv (local Python)
 
@@ -53,11 +59,13 @@ cd backend
 # Create virtual environment and install dependencies
 uv sync
 
-# Start the server (default: http://localhost:8000)
-uv run uvicorn main:app --host 127.0.0.1 --port 8000
+# Start the server (default: http://localhost:4467)
+uv run uvicorn main:app --host 127.0.0.1 --port 4467
 ```
 
 The first request for a given language will download the Kokoro model weights from Hugging Face (~330 MB, cached for future runs).
+
+> If you change the port, update the **Backend URL** in the extension's settings page to match.
 
 ### API Endpoints
 
@@ -109,7 +117,7 @@ Click the KokoReader toolbar icon → **Open Settings**, or right-click the icon
 | Setting | Description |
 |---------|-------------|
 | **Hotkey** | Click the box and press any key combo (e.g. `Alt+R`, `Ctrl+Shift+S`) |
-| **Backend URL** | URL of the running Python server (default `http://localhost:8000`) |
+| **Backend URL** | URL of the running Python server (default `http://localhost:4467`) |
 | **Language** | Kokoro language code (`a` = American English, `b` = British, etc.) |
 | **Voice** | Voice ID for the selected language |
 | **Speed** | Playback speed multiplier (0.5× – 2.0×) |

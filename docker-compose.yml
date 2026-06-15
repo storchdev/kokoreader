@@ -4,9 +4,9 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     ports:
-      - "${PORT:-8000}:${PORT:-8000}"
+      - "${PORT:-4467}:${PORT:-4467}"
     environment:
-      - PORT=${PORT:-8000}
+      - PORT=${PORT:-4467}
     volumes:
       # Persist downloaded Kokoro/HuggingFace model weights across restarts
       - hf-cache:/cache/huggingface

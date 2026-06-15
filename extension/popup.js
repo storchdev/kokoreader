@@ -5,7 +5,7 @@
 (async function () {
   const settings = await chrome.storage.sync.get({
     hotkey:     "Alt+R",
-    backendUrl: "http://localhost:8000",
+    backendUrl: "http://localhost:4467",
   });
 
   document.getElementById("hotkey-label").textContent = settings.hotkey;

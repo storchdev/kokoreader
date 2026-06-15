@@ -56,7 +56,7 @@ uv sync
 uv run uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
-Default URL: `http://localhost:8000`. First synthesis per language downloads Kokoro model weights from HuggingFace (~330 MB, cached at `~/.cache/huggingface/`).
+Default URL: `http://localhost:4467`. First synthesis per language downloads Kokoro model weights from HuggingFace (~330 MB, cached at `~/.cache/huggingface/`).
 
 ### Stack
 
@@ -150,7 +150,7 @@ Targets: Chrome/Chromium (Manifest V3). Should also work in Edge and Brave.
 | Key | Default | Description |
 |-----|---------|-------------|
 | `hotkey` | `"Alt+R"` | Stored as `"Modifier+Key"` e.g. `"Ctrl+Shift+S"` |
-| `backendUrl` | `"http://localhost:8000"` | Trailing slash stripped on save |
+| `backendUrl` | `"http://localhost:4467"` | Trailing slash stripped on save |
 | `langCode` | `"a"` | Kokoro language code |
 | `voice` | `"af_heart"` | Voice ID |
 | `speed` | `1.0` | Float, 0.5–2.0 |

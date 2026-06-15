@@ -19,7 +19,7 @@ const VOICES = {
 
 const DEFAULTS = {
   hotkey:     "Alt+R",
-  backendUrl: "http://localhost:8000",
+  backendUrl: "http://localhost:4467",
   langCode:   "a",
   voice:      "af_heart",
   speed:      1.0,
