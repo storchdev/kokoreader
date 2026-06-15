@@ -78,7 +78,6 @@
     }
 
     input[type="text"],
-    input[type="url"],
     input[type="number"],
     select {
       width: 100%;
@@ -137,6 +136,40 @@
       50%       { opacity: 0.6; }
     }
 
+    /* Device radio buttons */
+    .device-options {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .device-option {
+      flex: 1;
+      min-width: 120px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .device-option:has(input:checked) {
+      border-color: var(--accent);
+      background: #1e1b4b;
+    }
+    .device-option input[type="radio"] {
+      display: none;
+    }
+    .device-option .device-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .device-option .device-desc {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
     .actions {
       display: flex;
       gap: 10px;
@@ -180,23 +213,6 @@
     }
     #save-status.ok  { background: #064e3b; color: var(--success); display: block; }
     #save-status.err { background: #450a0a; color: var(--danger);  display: block; }
-
-    .backend-test {
-      display: flex;
-      gap: 10px;
-      align-items: flex-start;
-      flex-wrap: wrap;
-    }
-    .backend-test input { flex: 1; min-width: 200px; }
-    #test-result {
-      font-size: 12px;
-      margin-top: 6px;
-      padding: 6px 10px;
-      border-radius: 4px;
-      display: none;
-    }
-    #test-result.ok  { background: #064e3b; color: var(--success); display: block; }
-    #test-result.err { background: #450a0a; color: var(--danger);  display: block; }
   </style>
 </head>
 <body>
@@ -205,7 +221,7 @@
       <span class="logo">🔊</span>
       <div>
         <h1>KokoReader</h1>
-        <p>Local Kokoro TTS — Settings</p>
+        <p>In-browser Kokoro TTS — Settings</p>
       </div>
     </header>
 
@@ -219,17 +235,25 @@
       </div>
     </section>
 
-    <!-- Backend -->
+    <!-- Inference device -->
     <section>
-      <h2>Backend</h2>
+      <h2>Inference Device</h2>
       <div class="field">
-        <label for="backend-url">Backend URL</label>
-        <div class="backend-test">
-          <input type="url" id="backend-url" value="http://localhost:8000" placeholder="http://localhost:8000" />
-          <button class="btn btn-secondary" id="btn-test" style="white-space:nowrap">Test Connection</button>
+        <div class="device-options">
+          <label class="device-option">
+            <input type="radio" name="device" value="webgpu" id="device-webgpu" />
+            <div class="device-name">WebGPU</div>
+            <div class="device-desc">GPU-accelerated. Fast after model load. Recommended for most systems.</div>
+          </label>
+          <label class="device-option">
+            <input type="radio" name="device" value="wasm" id="device-wasm" />
+            <div class="device-name">WASM</div>
+            <div class="device-desc">CPU fallback. Works everywhere. Slightly slower inference.</div>
+          </label>
         </div>
-        <div id="test-result"></div>
-        <div class="field-hint">The URL where the KokoReader Python backend is running.</div>
+        <div class="field-hint" style="margin-top:10px;">
+          Changing the device will reload the model on next use. WebGPU requires a compatible GPU and browser.
+        </div>
       </div>
     </section>
 

@@ -1,2 +1,9 @@
 __pycache__/
 .venv/
+
+# Build tooling (node)
+build/node_modules/
+build/package-lock.json
+
+# Generated bundle (rebuild with: cd build && npm run build)
+extension/kokoro-bundle.js

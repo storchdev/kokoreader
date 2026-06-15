@@ -1,9 +1,11 @@
 /**
- * KokoReader — Background Service Worker
+ * KokoReader — Background Service Worker (in-browser TTS edition)
  *
- * Receives SYNTHESIZE requests from content scripts, calls the Python
- * backend, and delegates audio playback to the offscreen document (which
- * has a real DOM and is not subject to the page's Content Security Policy).
+ * Receives SYNTHESIZE requests from content scripts and the context menu,
+ * then delegates synthesis + playback to the offscreen document which runs
+ * KokoroTTS in-browser via WebGPU/WASM (kokoro-js + ONNX Runtime Web).
+ *
+ * No Python backend is required in this branch.
  */
 
 // Track which tab is currently being spoken to so we can forward status back.
@@ -30,17 +32,14 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
     if (!text) return;
     activeSynthesisTabId = tab?.id ?? null;
     handleSynthesize({ text }).catch((err) => {
-      if (activeSynthesisTabId !== null) {
-        chrome.tabs.sendMessage(activeSynthesisTabId, {
-          type:  "PLAYBACK_ERROR",
-          error: err.message,
-        }).catch(() => {});
-      }
+      forwardToActiveTab({ type: "PLAYBACK_ERROR", error: err.message });
     });
   } else if (info.menuItemId === "kokoreader-stop") {
     stopOffscreen();
   }
 });
+
+// --- Message router ---
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === "SYNTHESIZE") {
@@ -48,7 +47,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     handleSynthesize(message).then(sendResponse).catch((err) => {
       sendResponse({ error: err.message });
     });
-    return true; // keep the message channel open for async response
+    return true; // keep channel open for async response
   }
 
   if (message.type === "STOP") {
@@ -56,61 +55,43 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return;
   }
 
-  // Messages forwarded from the offscreen document back to the content script
+  // Model status messages from offscreen → forward to popup listeners
+  if (message.type === "MODEL_LOADING" || message.type === "MODEL_READY" || message.type === "MODEL_ERROR") {
+    // These are handled by popup.js which listens on chrome.runtime.onMessage
+    return;
+  }
+
+  // Playback status from offscreen → forward to the originating content script
   if (message.type === "PLAYBACK_ENDED" || message.type === "PLAYBACK_ERROR") {
-    if (activeSynthesisTabId !== null) {
-      chrome.tabs.sendMessage(activeSynthesisTabId, message).catch(() => {});
-    }
+    forwardToActiveTab(message);
     return;
   }
 });
 
+// --- Synthesis ---
+
 async function handleSynthesize(message) {
   const settings = await chrome.storage.sync.get({
-    backendUrl: "http://localhost:4467",
-    langCode:   "a",
-    voice:      "af_heart",
-    speed:      1.0,
+    voice:  "af_heart",
+    speed:  1.0,
+    device: "webgpu",
   });
-
-  const url = new URL(`${settings.backendUrl}/synthesize`);
-  url.searchParams.set("text",      message.text);
-  url.searchParams.set("lang_code", settings.langCode);
-  url.searchParams.set("voice",     settings.voice);
-  url.searchParams.set("speed",     String(settings.speed));
-
-  const res = await fetch(url.toString());
-
-  if (!res.ok) {
-    let detail = res.statusText;
-    try {
-      const body = await res.json();
-      detail = body.detail ?? detail;
-    } catch (_) { /* ignore */ }
-    throw new Error(`Backend error ${res.status}: ${detail}`);
-  }
-
-  // Convert the response to base64 and send to the offscreen document for
-  // playback. Chunked fromCharCode avoids stack overflow on large buffers.
-  const arrayBuffer = await res.arrayBuffer();
-  const uint8 = new Uint8Array(arrayBuffer);
-  let binary = "";
-  const CHUNK = 8192;
-  for (let i = 0; i < uint8.byteLength; i += CHUNK) {
-    binary += String.fromCharCode(...uint8.subarray(i, i + CHUNK));
-  }
-  const base64 = btoa(binary);
 
   await ensureOffscreen();
+
   chrome.runtime.sendMessage({
-    target:      "offscreen",
-    type:        "PLAY",
-    audioBase64: base64,
-    mimeType:    "audio/wav",
+    target: "offscreen",
+    type:   "SYNTHESIZE",
+    text:   message.text,
+    voice:  settings.voice,
+    speed:  settings.speed,
+    device: settings.device,
   });
 
-  return { playing: true };
+  return { synthesizing: true };
 }
+
+// --- Offscreen document helpers ---
 
 async function ensureOffscreen() {
   const existing = await chrome.runtime.getContexts({
@@ -118,13 +99,19 @@ async function ensureOffscreen() {
   });
   if (existing.length === 0) {
     await chrome.offscreen.createDocument({
-      url:    "offscreen.html",
+      url:     "offscreen.html",
       reasons: ["AUDIO_PLAYBACK"],
-      justification: "Play TTS audio in an extension-owned context to avoid page CSP restrictions",
+      justification: "Run Kokoro TTS inference and play audio in an extension-owned context",
     });
   }
 }
 
 function stopOffscreen() {
   chrome.runtime.sendMessage({ target: "offscreen", type: "STOP" }).catch(() => {});
+}
+
+function forwardToActiveTab(message) {
+  if (activeSynthesisTabId !== null) {
+    chrome.tabs.sendMessage(activeSynthesisTabId, message).catch(() => {});
+  }
 }
