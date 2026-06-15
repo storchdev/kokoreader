@@ -2,18 +2,33 @@
  * KokoReader — Background Service Worker
  *
  * Receives SYNTHESIZE requests from content scripts, calls the Python
- * backend, and returns the audio as a base64-encoded string.
- *
- * NOTE: URL.createObjectURL is NOT available in service workers, so the
- * blob URL must be created in the content script instead.
+ * backend, and delegates audio playback to the offscreen document (which
+ * has a real DOM and is not subject to the page's Content Security Policy).
  */
 
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+// Track which tab is currently being spoken to so we can forward status back.
+let activeSynthesisTabId = null;
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === "SYNTHESIZE") {
+    activeSynthesisTabId = sender.tab?.id ?? null;
     handleSynthesize(message).then(sendResponse).catch((err) => {
       sendResponse({ error: err.message });
     });
     return true; // keep the message channel open for async response
+  }
+
+  if (message.type === "STOP") {
+    stopOffscreen();
+    return;
+  }
+
+  // Messages forwarded from the offscreen document back to the content script
+  if (message.type === "PLAYBACK_ENDED" || message.type === "PLAYBACK_ERROR") {
+    if (activeSynthesisTabId !== null) {
+      chrome.tabs.sendMessage(activeSynthesisTabId, message).catch(() => {});
+    }
+    return;
   }
 });
 
@@ -42,15 +57,41 @@ async function handleSynthesize(message) {
     throw new Error(`Backend error ${res.status}: ${detail}`);
   }
 
-  // Convert the response to base64 — URL.createObjectURL is unavailable in
-  // service workers, so we send raw bytes to the content script instead.
+  // Convert the response to base64 and send to the offscreen document for
+  // playback. Chunked fromCharCode avoids stack overflow on large buffers.
   const arrayBuffer = await res.arrayBuffer();
   const uint8 = new Uint8Array(arrayBuffer);
   let binary = "";
-  for (let i = 0; i < uint8.byteLength; i++) {
-    binary += String.fromCharCode(uint8[i]);
+  const CHUNK = 8192;
+  for (let i = 0; i < uint8.byteLength; i += CHUNK) {
+    binary += String.fromCharCode(...uint8.subarray(i, i + CHUNK));
   }
   const base64 = btoa(binary);
 
-  return { audioBase64: base64, mimeType: "audio/wav" };
+  await ensureOffscreen();
+  chrome.runtime.sendMessage({
+    target:      "offscreen",
+    type:        "PLAY",
+    audioBase64: base64,
+    mimeType:    "audio/wav",
+  });
+
+  return { playing: true };
+}
+
+async function ensureOffscreen() {
+  const existing = await chrome.runtime.getContexts({
+    contextTypes: ["OFFSCREEN_DOCUMENT"],
+  });
+  if (existing.length === 0) {
+    await chrome.offscreen.createDocument({
+      url:    "offscreen.html",
+      reasons: ["AUDIO_PLAYBACK"],
+      justification: "Play TTS audio in an extension-owned context to avoid page CSP restrictions",
+    });
+  }
+}
+
+function stopOffscreen() {
+  chrome.runtime.sendMessage({ target: "offscreen", type: "STOP" }).catch(() => {});
 }

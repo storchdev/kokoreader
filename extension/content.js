@@ -2,8 +2,8 @@
  * KokoReader — Content Script
  *
  * Listens for the configured hotkey, grabs selected text, sends it to the
- * background service worker which calls the backend, then plays the returned
- * audio.
+ * background service worker which calls the backend and plays audio via an
+ * offscreen document (avoiding page CSP restrictions on blob: URLs).
  */
 
 (function () {
@@ -12,7 +12,6 @@
   // -------------------------------------------------------------------------
   // State
   // -------------------------------------------------------------------------
-  let currentAudio = null;   // currently playing HTMLAudioElement
   let isSpeaking = false;
 
   // -------------------------------------------------------------------------
@@ -53,24 +52,15 @@
   }
 
   // -------------------------------------------------------------------------
-  // Stop any current playback
-  // -------------------------------------------------------------------------
-  function stopSpeaking() {
-    if (currentAudio) {
-      currentAudio.pause();
-      currentAudio.src = "";
-      currentAudio = null;
-    }
-    isSpeaking = false;
-  }
-
-  // -------------------------------------------------------------------------
-  // Request synthesis from background, play result
+  // Request synthesis from background; audio plays in the offscreen document
   // -------------------------------------------------------------------------
   async function speak(text) {
     if (isSpeaking) {
-      stopSpeaking();
-      return;           // second press while speaking → stop
+      // Second press while speaking → stop
+      chrome.runtime.sendMessage({ type: "STOP" });
+      isSpeaking = false;
+      showBadge("KokoReader: stopped");
+      return;
     }
 
     showBadge("KokoReader: synthesizing…");
@@ -82,38 +72,13 @@
         text,
       });
 
-      if (response.error) {
+      if (response?.error) {
         showBadge("KokoReader: " + response.error, true);
         isSpeaking = false;
         return;
       }
 
-      // Decode base64 audio returned from the service worker (which cannot
-      // call URL.createObjectURL) and create the blob URL here in the page.
-      const binary = atob(response.audioBase64);
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-      const blob = new Blob([bytes], { type: response.mimeType });
-      const audioUrl = URL.createObjectURL(blob);
-
-      const audio = new Audio(audioUrl);
-      currentAudio = audio;
-
-      audio.addEventListener("ended", () => {
-        isSpeaking = false;
-        currentAudio = null;
-        URL.revokeObjectURL(audioUrl);
-      });
-
-      audio.addEventListener("error", () => {
-        showBadge("KokoReader: playback error", true);
-        isSpeaking = false;
-        currentAudio = null;
-        URL.revokeObjectURL(audioUrl);
-      });
-
       showBadge("KokoReader: speaking…");
-      await audio.play();
     } catch (err) {
       showBadge("KokoReader: " + err.message, true);
       isSpeaking = false;
@@ -121,10 +86,28 @@
   }
 
   // -------------------------------------------------------------------------
+  // Receive playback status forwarded from background → offscreen
+  // -------------------------------------------------------------------------
+  chrome.runtime.onMessage.addListener((msg) => {
+    if (msg.type === "STOP") {
+      isSpeaking = false;
+      return;
+    }
+    if (msg.type === "PLAYBACK_ENDED") {
+      isSpeaking = false;
+      return;
+    }
+    if (msg.type === "PLAYBACK_ERROR") {
+      showBadge("KokoReader: playback error", true);
+      isSpeaking = false;
+      return;
+    }
+  });
+
+  // -------------------------------------------------------------------------
   // Hotkey matching
   // -------------------------------------------------------------------------
   function matchesHotkey(e, hotkey) {
-    // hotkey is stored as e.g. "Alt+R" or "Ctrl+Shift+S"
     const parts = hotkey.toLowerCase().split("+").map((p) => p.trim());
     const key = parts[parts.length - 1];
     const modifiers = parts.slice(0, -1);
@@ -148,7 +131,6 @@
   document.addEventListener(
     "keydown",
     async (e) => {
-      // Load settings fresh each time (user may have changed them)
       const settings = await chrome.storage.sync.get({
         hotkey:   "Alt+R",
         langCode: "a",
@@ -170,11 +152,6 @@
 
       speak(text);
     },
-    true, // capture phase so we intercept before page handlers
+    true,
   );
-
-  // Listen for stop commands sent from the popup
-  chrome.runtime.onMessage.addListener((msg) => {
-    if (msg.type === "STOP") stopSpeaking();
-  });
 })();
